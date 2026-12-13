@@ -1,0 +1,30 @@
+{
+  "name": "ai-pr-reviewer-v2",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "engine.io-client": {
+      "ws": "8.23.1"
+    },
+    "ws": "8.23.1"
+  },
+  "scripts": {
+    "dev:backend": "npm run dev --workspace=@ai-pr-reviewer/backend",
+    "dev:frontend": "npm run dev --workspace=@ai-pr-reviewer/frontend",
+    "dev": "npm run dev:backend",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "dependencies": {
+    "@octokit/auth-app": "^8.3.1",
+    "@octokit/rest": "^22.0.1"
+  }
+}

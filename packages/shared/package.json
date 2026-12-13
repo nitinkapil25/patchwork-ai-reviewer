@@ -1,0 +1,9 @@
+{
+  "name": "@ai-pr-reviewer/shared",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./review-progress": "./src/review-progress.ts"
+  }
+}
