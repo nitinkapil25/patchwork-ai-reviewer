@@ -1233,3 +1233,76 @@ body { background: #d9c1ff; }
   .landing-workflow-section[data-scroll-reveal], .landing-features-section[data-scroll-reveal], .landing-final-cta[data-scroll-reveal] { opacity: 1; transform: none; transition: none; }
   .showcase-agent-card, .workflow-step, .landing-feature-card { transition: none; }
 }
+
+/* Mobile layout: keep content at its natural reading size and prevent page-width drift. */
+@media (max-width: 760px) {
+  html, body { max-width: 100%; overflow-x: clip; }
+  #root, .app-shell, .site-canvas { width: 100%; min-width: 0; max-width: 100%; }
+  .app-shell { padding: 8px; }
+  .site-canvas { overflow-x: clip; }
+
+  .public-shell .public-site-nav { min-height: 56px; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 0 14px; }
+  .public-site-nav .site-brand-copy strong { font-size: 16px; }
+  .public-site-nav .site-brand-copy small { font-size: 10px; }
+  .public-site-nav .site-nav-actions { font-size: 8px; }
+  .public-shell .landing-hero { min-height: 0; padding: 32px 14px 30px; }
+  .public-shell .landing-copy { width: 100%; }
+  .public-shell .landing-copy h1 { font-size: clamp(30px, 9.5vw, 56px); line-height: .98; }
+  .public-shell .landing-copy p { max-width: 38rem; margin-top: 14px; font-size: clamp(13px, 3.6vw, 16px); }
+  .public-shell .landing-actions { width: min(100%, 440px); margin: 18px auto 0; gap: 10px; }
+  .public-shell .landing-primary,
+  .public-shell .landing-secondary { min-width: 0; min-height: 44px; flex: 1 1 0; gap: 7px; padding: 0 10px; font-size: clamp(11px, 3vw, 13px); white-space: normal; }
+  .chrome-sculpture { right: -18%; width: 136%; pointer-events: none; }
+
+  .public-workspace-mobile-static { height: auto !important; margin-top: 0; }
+  .public-workspace-mobile-static .dashboard-stage { position: relative; top: auto !important; display: block; width: 100%; height: auto !important; }
+  .public-workspace-mobile-static .dashboard-window { width: calc(100% - 16px); height: auto; margin: 0 auto; }
+  .public-workspace-mobile-static .dashboard-frame { position: relative; top: auto; left: auto; display: block; width: 100%; height: auto; min-height: 0; margin: 0; transform: none !important; }
+  .public-workspace-mobile-static .ai-review-showcase { min-height: 0; }
+  .public-workspace-mobile-static .showcase-issue-counts span { white-space: normal; line-height: 1.25; text-align: center; }
+  .landing-workflow-section, .landing-features-section { padding-right: 16px; padding-left: 16px; }
+  .landing-section-heading h2 { overflow-wrap: anywhere; }
+
+  .authenticated-shell .site-nav { min-height: 58px; grid-template-columns: minmax(0, 1fr); padding: 0 14px; }
+  .authenticated-shell .site-links,
+  .authenticated-shell .site-nav-actions { display: none; }
+  .authenticated-shell .dashboard-frame { width: 100%; }
+  .authenticated-shell .sidebar { flex: none; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+  .authenticated-shell .main-column { min-width: 0; overflow-x: clip; }
+  .authenticated-shell .topbar { gap: 8px; padding: 0 12px; }
+  .authenticated-shell .page-content { min-width: 0; padding: 18px 14px 30px; }
+  .page-content *, .auth-card *, .landing-section-inner * { min-width: 0; }
+  .filter-toolbar { align-items: stretch; }
+  .filter-toolbar > label { width: 100%; min-width: 0; flex: 1 1 100%; }
+  .filter-toolbar input, .filter-toolbar select { width: 100%; min-width: 0; }
+  .repo-header, .review-hero, .panel, .repository-card, .pull-card, .history-entry, .notice, .error-panel { max-width: 100%; overflow-wrap: anywhere; }
+  .repo-header h1, .review-hero h1, .pull-card .text-sm { overflow-wrap: anywhere; }
+  .notice { flex-wrap: wrap; }
+  .notice > button { margin-left: 0; }
+  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary-total { grid-column: 1 / -1; }
+  .evidence-block { width: 100%; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .auth-page { min-height: 100dvh; padding: 16px; }
+  .auth-card { width: 100%; padding: clamp(24px, 7vw, 36px) clamp(18px, 6vw, 30px); }
+  .auth-card h1 { font-size: clamp(30px, 9vw, 44px); overflow-wrap: anywhere; }
+  .auth-description, .auth-error, .public-auth-error { overflow-wrap: anywhere; }
+  .auth-github-button { min-height: 44px; }
+  [role="alertdialog"] { max-height: calc(100dvh - 32px); overflow-y: auto; padding: 20px; }
+  [role="alertdialog"] > .mt-6 { flex-wrap: wrap; }
+  [role="alertdialog"] > .mt-6 > button { min-height: 44px; flex: 1 1 auto; }
+}
+
+@media (max-width: 360px) {
+  .public-shell .public-site-nav { padding-right: 10px; padding-left: 10px; }
+  .public-site-nav .site-brand-copy strong { font-size: 14px; }
+  .public-site-nav .site-brand-copy small { font-size: 9px; }
+  .public-site-nav .site-nav-actions { font-size: 7px; }
+  .public-shell .landing-hero { padding-right: 10px; padding-left: 10px; }
+  .public-shell .landing-copy h1 { font-size: clamp(28px, 9vw, 33px); }
+  .public-shell .landing-actions { flex-direction: column; gap: 8px; }
+  .public-shell .landing-primary,
+  .public-shell .landing-secondary { width: 100%; flex: none; }
+  .page-content { padding-right: 11px !important; padding-left: 11px !important; }
+  .summary-grid { gap: 7px; }
+  .summary-card { padding: 9px; }
+}

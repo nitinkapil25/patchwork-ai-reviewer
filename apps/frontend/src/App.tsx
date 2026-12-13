@@ -171,21 +171,41 @@ function LoginView(props: { error: string }) {
     let currentProgress = 0;
     let animationFrame = 0;
     let disposed = false;
-    const measure = () => {
+    const useStaticMobilePreview = () => {
       const isMobile = window.innerWidth <= 760;
+      section.classList.toggle('public-workspace-mobile-static', isMobile);
+      if (!isMobile) return false;
+
+      section.style.removeProperty('height');
+      stage.style.removeProperty('height');
+      stage.style.removeProperty('top');
+      frame.style.removeProperty('width');
+      frame.style.removeProperty('transform');
+      [
+        '--dashboard-natural-width',
+        '--dashboard-natural-height',
+        '--dashboard-scaled-width',
+        '--dashboard-scaled-height',
+        '--dashboard-scale',
+        '--dashboard-radius',
+        '--dashboard-shadow-y',
+        '--dashboard-shadow-blur',
+        '--dashboard-shadow-opacity',
+      ].forEach((property) => windowFrame.style.removeProperty(property));
+      return true;
+    };
+    const measure = () => {
       const canvasWidth = section.closest<HTMLElement>('.site-canvas')?.clientWidth || window.innerWidth;
-      naturalWidth = isMobile
-        ? Math.max(0, canvasWidth - (window.innerWidth <= 480 ? 16 : 22))
-        : Math.min(canvasWidth * .91, 1260);
+      naturalWidth = Math.min(canvasWidth * .91, 1260);
       frame.style.width = `${naturalWidth}px`;
       naturalHeight = frame.scrollHeight;
     };
     const update = () => {
       animationFrame = 0;
       if (disposed) return;
+      if (useStaticMobilePreview()) return;
       if (!naturalWidth || !naturalHeight) measure();
-      const isMobile = window.innerWidth <= 760;
-      const initialScale = isMobile ? .55 : .48;
+      const initialScale = .48;
       const maxScale = .75;
       const trackDistance = Math.max(1, window.innerHeight * .2);
       const sectionTop = section.getBoundingClientRect().top + window.scrollY;
@@ -218,14 +238,14 @@ function LoginView(props: { error: string }) {
       if (!animationFrame) animationFrame = requestAnimationFrame(update);
     };
     const handleResize = () => {
-      measure();
+      if (!useStaticMobilePreview()) measure();
       scheduleUpdate();
     };
     const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
-      measure();
+      if (!useStaticMobilePreview()) measure();
       scheduleUpdate();
     });
-    measure();
+    if (!useStaticMobilePreview()) measure();
     update();
     resizeObserver?.observe(frame);
     window.addEventListener('scroll', scheduleUpdate, { passive: true });

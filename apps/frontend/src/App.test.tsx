@@ -251,7 +251,7 @@ describe('review dashboard', () => {
     vi.mocked(api.getReviewHistorySummaries).mockResolvedValue([]);
   });
 
-  it.each([1280, 390])('routes authenticated users directly to the full workspace at %i px', async (viewportWidth) => {
+  it.each([320, 375, 390, 430, 768, 1024, 1280])('routes authenticated users directly to the full workspace at %i px', async (viewportWidth) => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: viewportWidth });
     render(<App />);
 
@@ -273,7 +273,7 @@ describe('review dashboard', () => {
     expect(window.location.pathname).toBe('/app');
   });
 
-  it.each([{ width: 1280, initialScale: .48 }, { width: 390, initialScale: .55 }])(
+  it.each([{ width: 768, initialScale: .48 }, { width: 1024, initialScale: .48 }, { width: 1280, initialScale: .48 }])(
     'shows the AI review showcase and preserves its public-page scroll expansion at $width px', async ({ width, initialScale }) => {
     const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
     const originalWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
@@ -348,6 +348,35 @@ describe('review dashboard', () => {
     }
     },
   );
+
+  it.each([320, 375, 390, 430])('keeps the complete landing showcase at natural size on a %i px mobile viewport', async (width) => {
+    const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const originalWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    vi.mocked(api.getCurrentUser).mockRejectedValueOnce(
+      new ApiError('Authentication is required', 401, 'AUTHENTICATION_REQUIRED'),
+    );
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+
+    try {
+      render(<App />);
+      await screen.findByRole('heading', { name: 'Three agents. One unified review.' });
+      const section = document.querySelector<HTMLElement>('.public-workspace-preview');
+      const frame = section?.querySelector<HTMLElement>('.dashboard-frame');
+      expect(section?.classList.contains('public-workspace-mobile-static')).toBe(true);
+      expect(section?.style.height).toBe('');
+      expect(frame?.style.transform).toBe('');
+      expect(frame?.querySelectorAll('.showcase-agent-card')).toHaveLength(3);
+      expect(screen.getAllByRole('button', { name: /Connect with GitHub/ })).toHaveLength(2);
+    } finally {
+      const restore = (target: object, key: PropertyKey, descriptor: PropertyDescriptor | undefined) => {
+        if (descriptor) Object.defineProperty(target, key, descriptor);
+        else Reflect.deleteProperty(target, key);
+      };
+      restore(window, 'scrollY', originalScrollY);
+      restore(window, 'innerWidth', originalWidth);
+    }
+  });
 
   it('shows the landing workflow, all five features, final CTA, and scrolls to features', async () => {
     vi.mocked(api.getCurrentUser).mockRejectedValueOnce(
