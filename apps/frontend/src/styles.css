@@ -1054,9 +1054,10 @@ body { background: #d9c1ff; }
   border-radius: 0;
   box-shadow: none;
 }
+.authenticated-shell .site-nav { display: none; }
 .authenticated-shell .dashboard-workspace { min-height: 0; }
 .authenticated-shell .dashboard-workspace {
-  height: calc(100dvh - 66px);
+  height: 100dvh;
   overflow: hidden;
 }
 .authenticated-shell .sidebar-brand {
