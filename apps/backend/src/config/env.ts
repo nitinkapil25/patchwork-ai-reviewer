@@ -136,6 +136,13 @@ export const envSchema = z.object({
       message: 'FRONTEND_URL must use HTTPS in production',
     });
   }
+  if (isLoopbackHost(new URL(value.FRONTEND_URL).hostname)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['FRONTEND_URL'],
+      message: 'FRONTEND_URL must not use a localhost or loopback host in production',
+    });
+  }
   if (allowedOrigins.some((origin) => {
     try {
       const url = new URL(origin);
@@ -176,6 +183,12 @@ export const envSchema = z.object({
       path: ['GITHUB_APP_CALLBACK_URL'],
       message: 'GITHUB_APP_CALLBACK_URL must use HTTPS in production',
     });
+  } else if (isLoopbackHost(new URL(value.GITHUB_APP_CALLBACK_URL).hostname)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['GITHUB_APP_CALLBACK_URL'],
+      message: 'GITHUB_APP_CALLBACK_URL must not use a localhost or loopback host in production',
+    });
   }
   if (!value.AUTH_CSRF_SECRET) {
     context.addIssue({
@@ -191,6 +204,12 @@ export const envSchema = z.object({
     context.addIssue({ code: 'custom', path: ['GITHUB_APP_SETUP_URL'], message: 'GITHUB_APP_SETUP_URL is required in production' });
   } else if (new URL(value.GITHUB_APP_SETUP_URL).protocol !== 'https:') {
     context.addIssue({ code: 'custom', path: ['GITHUB_APP_SETUP_URL'], message: 'GITHUB_APP_SETUP_URL must use HTTPS in production' });
+  } else if (isLoopbackHost(new URL(value.GITHUB_APP_SETUP_URL).hostname)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['GITHUB_APP_SETUP_URL'],
+      message: 'GITHUB_APP_SETUP_URL must not use a localhost or loopback host in production',
+    });
   } else if (new URL(value.GITHUB_APP_SETUP_URL).pathname !== '/api/v1/github/installations/callback') {
     context.addIssue({ code: 'custom', path: ['GITHUB_APP_SETUP_URL'], message: 'GITHUB_APP_SETUP_URL must use the Patchwork installation callback path' });
   }
@@ -210,6 +229,14 @@ export const envSchema = z.object({
 }));
 
 export type Environment = z.infer<typeof envSchema>;
+
+function isLoopbackHost(hostname: string): boolean {
+  const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  return normalized === 'localhost'
+    || normalized.endsWith('.localhost')
+    || normalized === '::1'
+    || (isIP(normalized) === 4 && normalized.startsWith('127.'));
+}
 
 export function loadEnv(input: NodeJS.ProcessEnv = process.env): Environment {
   const result = envSchema.safeParse(input);

@@ -218,4 +218,32 @@ test('environment configuration', async (t) => {
       /GITHUB_APP_CALLBACK_URL must use HTTPS in production/,
     );
   });
+
+  await t.test('rejects localhost and loopback production redirect URLs', () => {
+    const common = {
+      NODE_ENV: 'production',
+      MONGODB_URI: 'mongodb://127.0.0.1:27017/test',
+      CORS_ORIGINS: 'https://app.example.com',
+      FRONTEND_URL: 'https://app.example.com',
+    };
+
+    assert.throws(
+      () => loadEnv({ ...common, FRONTEND_URL: 'https://localhost' }),
+      /FRONTEND_URL must not use a localhost or loopback host/,
+    );
+    assert.throws(
+      () => loadEnv({
+        ...common,
+        GITHUB_APP_SETUP_URL: 'https://localhost/api/v1/github/installations/callback',
+      }),
+      /GITHUB_APP_SETUP_URL must not use a localhost or loopback host/,
+    );
+    assert.throws(
+      () => loadEnv({
+        ...common,
+        GITHUB_APP_CALLBACK_URL: 'https://127.0.0.1/api/v1/auth/github/callback',
+      }),
+      /GITHUB_APP_CALLBACK_URL must not use a localhost or loopback host/,
+    );
+  });
 });

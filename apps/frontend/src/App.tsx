@@ -52,6 +52,13 @@ import {
 
 type View = 'repositories' | 'pull-requests' | 'review' | 'history';
 type LoadState = 'idle' | 'loading' | 'success' | 'error';
+interface WorkspaceNavigationState {
+  patchworkWorkspace: true;
+  view: View;
+  installationId: number | null;
+  selectedRepository: Repository | null;
+  selectedPullRequest: PullRequest | null;
+}
 
 const agentDetails: Record<AgentId, { label: string; description: string; icon: typeof Code2 }> = {
   'code-analyzer': {
@@ -428,6 +435,40 @@ function getOAuthErrorMessage(): string {
   }
 }
 
+function createWorkspaceNavigationState(
+  view: View,
+  installationId: number | null,
+  selectedRepository: Repository | null,
+  selectedPullRequest: PullRequest | null,
+): WorkspaceNavigationState {
+  return {
+    patchworkWorkspace: true,
+    view,
+    installationId,
+    selectedRepository,
+    selectedPullRequest,
+  };
+}
+
+function getWorkspaceNavigationState(value: unknown): WorkspaceNavigationState | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const state = value as Partial<WorkspaceNavigationState>;
+  if (state.patchworkWorkspace !== true
+    || !['repositories', 'pull-requests', 'review', 'history'].includes(state.view ?? '')
+    || (state.installationId !== null
+      && (typeof state.installationId !== 'number' || !Number.isSafeInteger(state.installationId) || state.installationId <= 0))) {
+    return null;
+  }
+  return state as WorkspaceNavigationState;
+}
+
+function getInstallationSettingsUrl(installation: GitHubInstallation): string {
+  const settingsPath = installation.accountType === 'Organization'
+    ? `/organizations/${encodeURIComponent(installation.accountLogin)}/settings/installations/${installation.installationId}`
+    : `/settings/installations/${installation.installationId}`;
+  return new URL(settingsPath, 'https://github.com').toString();
+}
+
 function getInstallationResultMessage(): { success: boolean; message: string } | null {
   const result = new URLSearchParams(window.location.search).get('installation');
   if (result === 'connected') {
@@ -451,13 +492,14 @@ function AuthenticatedDashboard(props: {
   logoutError: string;
   installationResult: { success: boolean; message: string } | null;
 }) {
-  const [view, setView] = useState<View>('repositories');
+  const initialNavigation = getWorkspaceNavigationState(window.history.state);
+  const [view, setView] = useState<View>(initialNavigation?.view ?? 'repositories');
   const [installationNotice, setInstallationNotice] = useState(props.installationResult);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [integrationStatus, setIntegrationStatus] = useState<IntegrationStatus | null>(null);
   const [integrationStatusUnavailable, setIntegrationStatusUnavailable] = useState(false);
   const [installations, setInstallations] = useState<GitHubInstallation[]>([]);
-  const [installationId, setInstallationId] = useState<number | null>(null);
+  const [installationId, setInstallationId] = useState<number | null>(initialNavigation?.installationId ?? null);
   const [installationState, setInstallationState] = useState<LoadState>('loading');
   const [installationError, setInstallationError] = useState('');
   const [connectError, setConnectError] = useState('');
@@ -472,14 +514,14 @@ function AuthenticatedDashboard(props: {
   const [repositorySearch, setRepositorySearch] = useState('');
   const [repositoryQuery, setRepositoryQuery] = useState('');
   const [visibility, setVisibility] = useState<Visibility | 'all'>('all');
-  const [selectedRepository, setSelectedRepository] = useState<Repository | null>(null);
+  const [selectedRepository, setSelectedRepository] = useState<Repository | null>(initialNavigation?.selectedRepository ?? null);
   const [pullRequestPage, setPullRequestPage] = useState<PullRequestPage | null>(null);
   const [pullRequestsState, setPullRequestsState] = useState<LoadState>('idle');
   const [pullRequestsError, setPullRequestsError] = useState('');
   const [pullRequestRetry, setPullRequestRetry] = useState(0);
   const [pullRequestPageNumber, setPullRequestPageNumber] = useState(1);
   const [pullRequestState, setPullRequestState] = useState<'open' | 'closed' | 'all'>('open');
-  const [selectedPullRequest, setSelectedPullRequest] = useState<PullRequest | null>(null);
+  const [selectedPullRequest, setSelectedPullRequest] = useState<PullRequest | null>(initialNavigation?.selectedPullRequest ?? null);
   const [pullRequestDetailState, setPullRequestDetailState] = useState<LoadState>('idle');
   const [pullRequestDetailError, setPullRequestDetailError] = useState('');
   const pullRequestDetailRequest = useRef(0);
@@ -496,6 +538,52 @@ function AuthenticatedDashboard(props: {
   useEffect(() => () => {
     activeReviewSocket.current?.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!getWorkspaceNavigationState(window.history.state)) {
+      window.history.replaceState(
+        createWorkspaceNavigationState(view, installationId, selectedRepository, selectedPullRequest),
+        '',
+        `${window.location.pathname}${window.location.search}${window.location.hash}`,
+      );
+    }
+
+    const restoreNavigation = (event: PopStateEvent) => {
+      const navigation = getWorkspaceNavigationState(event.state);
+      activeReviewSocket.current?.disconnect();
+      activeReviewSocket.current = null;
+      activeReviewId.current = null;
+      pullRequestDetailRequest.current += 1;
+      setMobileNavOpen(false);
+      setReview(null);
+      setReviewProgress([]);
+      setReviewState('idle');
+      if (!navigation) {
+        setView('repositories');
+        setSelectedRepository(null);
+        setSelectedPullRequest(null);
+        return;
+      }
+
+      setView(navigation.view);
+      setInstallationId(navigation.installationId);
+      setSelectedRepository(navigation.selectedRepository);
+      setSelectedPullRequest(navigation.selectedPullRequest);
+    };
+
+    window.addEventListener('popstate', restoreNavigation);
+    return () => window.removeEventListener('popstate', restoreNavigation);
+  }, []);
+
+  useEffect(() => {
+    const currentNavigation = getWorkspaceNavigationState(window.history.state);
+    if (!currentNavigation || currentNavigation.installationId !== null || installationId === null) return;
+    window.history.replaceState(
+      { ...currentNavigation, installationId },
+      '',
+      `${window.location.pathname}${window.location.search}${window.location.hash}`,
+    );
+  }, [installationId]);
 
   useEffect(() => {
     let active = true;
@@ -617,15 +705,6 @@ function AuthenticatedDashboard(props: {
     }
   };
 
-  const manageRepositories = () => {
-    if (!activeInstallation || !selectedInstallation) return;
-    setView('repositories');
-    const settingsPath = selectedInstallation.accountType === 'Organization'
-      ? `/organizations/${encodeURIComponent(selectedInstallation.accountLogin)}/settings/installations/${selectedInstallation.installationId}`
-      : `/settings/installations/${selectedInstallation.installationId}`;
-    window.location.assign(`https://github.com${settingsPath}`);
-  };
-
   const selectInstallation = (value: string) => {
     reviewRunSequence.current += 1;
     activeReviewSocket.current?.disconnect();
@@ -633,6 +712,11 @@ function AuthenticatedDashboard(props: {
     activeReviewId.current = null;
     pullRequestDetailRequest.current += 1;
     const nextInstallationId = value ? Number(value) : null;
+    window.history.pushState(
+      createWorkspaceNavigationState('repositories', nextInstallationId, null, null),
+      '',
+      `${window.location.pathname}${window.location.search}${window.location.hash}`,
+    );
     setInstallationId(nextInstallationId);
     setSelectedRepository(null);
     setSelectedPullRequest(null);
@@ -649,6 +733,11 @@ function AuthenticatedDashboard(props: {
     activeReviewSocket.current = null;
     activeReviewId.current = null;
     pullRequestDetailRequest.current += 1;
+    window.history.pushState(
+      createWorkspaceNavigationState('pull-requests', installationId, repository, null),
+      '',
+      `${window.location.pathname}${window.location.search}${window.location.hash}`,
+    );
     setSelectedRepository(repository);
     setSelectedPullRequest(null);
     setReview(null);
@@ -664,6 +753,11 @@ function AuthenticatedDashboard(props: {
     activeReviewSocket.current?.disconnect();
     activeReviewSocket.current = null;
     activeReviewId.current = null;
+    window.history.pushState(
+      createWorkspaceNavigationState('review', installationId, selectedRepository, pullRequest),
+      '',
+      `${window.location.pathname}${window.location.search}${window.location.hash}`,
+    );
     setSelectedPullRequest(pullRequest);
     setPullRequestDetailState('loading');
     setPullRequestDetailError('');
@@ -773,6 +867,11 @@ function AuthenticatedDashboard(props: {
   };
 
   const navTo = (nextView: View) => {
+    window.history.pushState(
+      createWorkspaceNavigationState(nextView, installationId, selectedRepository, selectedPullRequest),
+      '',
+      `${window.location.pathname}${window.location.search}${window.location.hash}`,
+    );
     setView(nextView);
     setMobileNavOpen(false);
   };
@@ -803,9 +902,11 @@ function AuthenticatedDashboard(props: {
               <span aria-hidden="true" />
               {integrationStatus?.connectivity === 'connected' ? 'GitHub online' : integrationStatusUnavailable ? 'Connection unavailable' : 'GitHub setup'}
             </span>
-            <button type="button" className="site-connect" onClick={() => activeInstallation ? manageRepositories() : void connectGitHub()} disabled={connectPending}>
-              <Github className="size-3.5" aria-hidden="true" /> {connectPending ? 'Connecting…' : activeInstallation ? 'Manage Repositories' : 'Install GitHub App'}
-            </button>
+            {activeInstallation && selectedInstallation
+              ? <a className="site-connect" href={getInstallationSettingsUrl(selectedInstallation)}><Github className="size-3.5" aria-hidden="true" /> Manage Repositories</a>
+              : <button type="button" className="site-connect" onClick={() => void connectGitHub()} disabled={connectPending}>
+                <Github className="size-3.5" aria-hidden="true" /> {connectPending ? 'Connecting…' : 'Install GitHub App'}
+              </button>}
           </div>
         </header>
       {mobileNavOpen && (

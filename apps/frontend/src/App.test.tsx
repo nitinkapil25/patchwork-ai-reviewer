@@ -273,6 +273,41 @@ describe('review dashboard', () => {
     expect(window.location.pathname).toBe('/app');
   });
 
+  it('keeps browser Back and Forward inside the authenticated workspace after selecting a repository', async () => {
+    render(<App />);
+    await screen.findByRole('button', { name: /alpha-service/ });
+    await waitFor(() => expect(window.history.state?.patchworkWorkspace).toBe(true));
+
+    fireEvent.click(screen.getByRole('button', { name: /alpha-service/ }));
+    await screen.findByRole('heading', { name: 'Pull requests' });
+    expect(window.history.state.view).toBe('pull-requests');
+
+    window.history.back();
+    expect(await screen.findByText('Your repositories')).toBeInTheDocument();
+    await waitFor(() => expect(window.history.state.view).toBe('repositories'));
+    expect(document.querySelector('.authenticated-shell')).not.toBeNull();
+
+    window.history.forward();
+    expect(await screen.findByRole('heading', { name: 'Pull requests' })).toBeInTheDocument();
+    await waitFor(() => expect(window.history.state.view).toBe('pull-requests'));
+    expect(document.querySelector('.authenticated-shell')).not.toBeNull();
+  });
+
+  it('shows Manage Repositories for the active installation and links to its GitHub settings', async () => {
+    vi.mocked(api.getInstallations).mockResolvedValueOnce([{
+      installationId: 55,
+      accountId: 88,
+      accountLogin: 'octocat',
+      accountType: 'User',
+      repositorySelection: 'selected',
+      status: 'active',
+    }]);
+    render(<App />);
+
+    const manageLink = await screen.findByRole('link', { name: /Manage Repositories/ });
+    expect(manageLink).toHaveAttribute('href', 'https://github.com/settings/installations/55');
+  });
+
   it.each([{ width: 768, initialScale: .48 }, { width: 1024, initialScale: .48 }, { width: 1280, initialScale: .48 }])(
     'shows the AI review showcase and preserves its public-page scroll expansion at $width px', async ({ width, initialScale }) => {
     const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
