@@ -34,7 +34,7 @@ export const envSchema = z.object({
   GITHUB_APP_ID: z.string().trim().optional()
     .transform((value) => value || undefined),
   GITHUB_APP_PRIVATE_KEY: z.string().optional()
-    .transform((value) => value?.replace(/\\n/g, '\n').trim() || undefined),
+    .transform((value) => value?.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').trim() || undefined),
   GITHUB_WEBHOOK_SECRET: z.string().trim().optional()
     .transform((value) => value || undefined),
   GITHUB_WEBHOOK_DELIVERY_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),

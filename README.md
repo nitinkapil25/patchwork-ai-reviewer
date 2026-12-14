@@ -102,7 +102,7 @@ The backend validates configuration at startup. Descriptions below identify purp
 | Variable | Purpose |
 |---|---|
 | `GITHUB_APP_ID` | GitHub App identifier; required in production. |
-| `GITHUB_APP_PRIVATE_KEY` | GitHub App private key; backend secret, required in production. Newlines may be encoded as `\\n`. |
+| `GITHUB_APP_PRIVATE_KEY` | GitHub App private key; backend secret, required in production. Use an unencrypted RSA PEM (PKCS#1 or PKCS#8, at least 2048 bits); newlines may be encoded as `\\n`. |
 | `GITHUB_WEBHOOK_SECRET` | Secret configured for GitHub webhook signatures; required in production. |
 | `GITHUB_WEBHOOK_DELIVERY_RETENTION_DAYS` | TTL retention for terminal webhook delivery records. |
 | `GITHUB_WEBHOOK_PROCESSING_LEASE_SECONDS` | Claim lease duration for webhook processing. |

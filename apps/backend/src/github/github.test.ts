@@ -5,7 +5,7 @@ import request from 'supertest';
 import type { Octokit } from '@octokit/rest';
 import type { Model } from 'mongoose';
 import { createApp } from '../app';
-import type { Environment } from '../config';
+import { loadEnv, type Environment } from '../config';
 import { GitHubAppAuth } from './github-auth';
 import { GitHubApiClient } from './github-api';
 import { verifyGitHubWebhookSignature } from './webhook-security';
@@ -119,6 +119,57 @@ test('GitHub configuration and status', async (t) => {
     const jwt = await auth.createAppJwt();
     assert.equal(typeof jwt, 'string');
     assert.ok(jwt.split('.').length >= 3);
+  });
+
+  await t.test('normalizes escaped Render newlines and signs with the parsed RSA PEM', async () => {
+    const { privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+    const env = loadEnv({
+      NODE_ENV: 'test',
+      MONGODB_URI: 'mongodb://127.0.0.1:27017/test',
+      GITHUB_APP_ID: '12345',
+      GITHUB_APP_PRIVATE_KEY: privateKey.replace(/\n/g, '\\n'),
+    });
+
+    assert.match(env.GITHUB_APP_PRIVATE_KEY ?? '', /\n/);
+    const jwt = await new GitHubAppAuth(env).createAppJwt();
+    assert.equal(jwt.split('.').length, 3);
+  });
+
+  await t.test('accepts GitHub-issued PKCS#1 RSA private-key PEM', async () => {
+    const { privateKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: 'pkcs1', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+    const auth = new GitHubAppAuth({
+      ...baseEnv,
+      GITHUB_APP_PRIVATE_KEY: privateKey,
+    });
+
+    const jwt = await auth.createAppJwt();
+    assert.equal(jwt.split('.').length, 3);
+  });
+
+  await t.test('rejects unsupported or malformed private keys without exposing key material', async () => {
+    const secretMaterial = 'not-a-real-private-key-secret';
+    const auth = new GitHubAppAuth({
+      ...baseEnv,
+      GITHUB_APP_PRIVATE_KEY: secretMaterial,
+    });
+
+    await assert.rejects(
+      () => auth.createAppJwt(),
+      (error: unknown) => {
+        assert.equal((error as { code?: string }).code, 'GITHUB_APP_PRIVATE_KEY_INVALID');
+        assert.equal((error as Error).message.includes(secretMaterial), false);
+        assert.equal(JSON.stringify(error).includes(secretMaterial), false);
+        return true;
+      },
+    );
   });
 
   await t.test('returns integration status without secret values', async () => {

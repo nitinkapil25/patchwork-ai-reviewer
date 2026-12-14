@@ -109,6 +109,26 @@ test('GitHub installation connection flow', async (t) => {
     assert.match(callback.headers['set-cookie']?.[0] ?? '', /SameSite=None; Secure/);
   });
 
+  await t.test('returns from GitHub repository access updates without requiring a session when no application state is supplied', async () => {
+    const { app, calls } = harness({ authenticated: false });
+    const response = await request(app)
+      .get('/github/installations/callback?installation_id=42&setup_action=update')
+      .set('Cookie', `patchwork_installation_state=${state}`);
+
+    assert.equal(response.status, 302);
+    assert.equal(new URL(response.headers.location ?? '').searchParams.get('installation'), 'updated');
+    assert.deepEqual(calls, []);
+  });
+
+  await t.test('keeps authentication on state-correlated installation callbacks', async () => {
+    const { app } = harness({ authenticated: false });
+    const response = await request(app)
+      .get(`/github/installations/callback?installation_id=42&setup_action=install&state=${state}`)
+      .set('Cookie', `patchwork_installation_state=${state}`);
+
+    assert.equal(response.status, 401);
+  });
+
   await t.test('links a verified existing personal installation directly', async () => {
     const { app, calls } = harness({ existingInstallation: true });
     const response = await request(app).post('/github/installations/connect');

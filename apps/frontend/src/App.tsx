@@ -433,6 +433,9 @@ function getInstallationResultMessage(): { success: boolean; message: string } |
   if (result === 'connected') {
     return { success: true, message: 'GitHub installation connected. Your accessible repositories are loading.' };
   }
+  if (result === 'updated') {
+    return { success: true, message: 'GitHub repository access updated. Your accessible repositories are loading.' };
+  }
   const messages: Record<string, string> = {
     GITHUB_INSTALLATION_STATE_INVALID: 'The connection request expired or could not be verified. Start again.',
     GITHUB_INSTALLATION_CALLBACK_INVALID: 'GitHub did not complete the installation setup. Try again.',

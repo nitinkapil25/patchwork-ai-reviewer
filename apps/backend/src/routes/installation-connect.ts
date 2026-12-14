@@ -25,7 +25,6 @@ export function createInstallationConnectRouter(options: Options): Router {
   const router = Router();
   if (options.preAuthRateLimit) router.use('/github/installations', options.preAuthRateLimit);
   router.use('/github/installations/connect', options.requireAuthentication);
-  router.use('/github/installations/callback', options.requireAuthentication);
   if (options.rateLimit) router.use('/github/installations', options.rateLimit);
 
   router.post('/github/installations/connect', async (request, response, next) => {
@@ -70,7 +69,23 @@ export function createInstallationConnectRouter(options: Options): Router {
     } catch (error) { next(error); }
   });
 
-  router.get('/github/installations/callback', async (request, response, next) => {
+  router.get('/github/installations/callback', (request, response, next) => {
+    const isUncorrelatedSettingsUpdate = single(request.query.setup_action) === 'update'
+      && single(request.query.state) === undefined;
+    if (isUncorrelatedSettingsUpdate) {
+      // GitHub's setup URL redirect after changing repository access does not
+      // carry the installation flow's state. This branch only returns the
+      // browser to our fixed frontend URL; it does not read or mutate identity,
+      // installation ownership, or repository records.
+      if (!positiveInteger(single(request.query.installation_id))) {
+        response.redirect(302, frontendResultUrl(options.env.FRONTEND_URL, 'GITHUB_INSTALLATION_CALLBACK_INVALID'));
+        return;
+      }
+      response.redirect(302, frontendResultUrl(options.env.FRONTEND_URL, 'updated'));
+      return;
+    }
+    options.requireAuthentication(request, response, next);
+  }, async (request, response, next) => {
     const state = single(request.query.state);
     const installationId = positiveInteger(request.query.installation_id);
     const action = single(request.query.setup_action);
