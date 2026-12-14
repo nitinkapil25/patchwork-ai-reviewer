@@ -160,7 +160,13 @@ test('backend foundation', async (t) => {
       response.headers['access-control-expose-headers'],
       'x-review-history-capability',
     );
+    assert.equal(response.headers['access-control-allow-origin'], 'https://frontend.example');
     assert.equal(response.headers['access-control-allow-credentials'], 'true');
+
+    const unconfiguredOrigin = await request(app)
+      .get('/api/v1/health')
+      .set('Origin', 'https://other.example');
+    assert.equal(unconfiguredOrigin.headers['access-control-allow-origin'], undefined);
   });
 
   await t.test('returns a consistent not-found response', async () => {

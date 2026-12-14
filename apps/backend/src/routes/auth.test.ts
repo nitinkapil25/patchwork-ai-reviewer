@@ -186,8 +186,24 @@ test('Patchwork authentication routes', async (t) => {
     const callback = await client
       .get(`/api/v1/auth/github/callback?code=one-time-code&state=${state}`)
       .set('Cookie', stateCookie?.split(';')[0] ?? '');
-    assert.ok(getSetCookies(callback).some((cookie) =>
-      cookie.startsWith('patchwork_session=') && cookie.includes('; Secure')));
+    const sessionCookie = getSetCookies(callback).find((cookie) =>
+      cookie.startsWith('patchwork_session='));
+    assert.ok(sessionCookie);
+    assert.match(sessionCookie, /; HttpOnly/);
+    assert.match(sessionCookie, /; Secure/);
+    assert.match(sessionCookie, /; SameSite=None/);
+    assert.match(sessionCookie, /; Path=\//);
+    assert.doesNotMatch(sessionCookie, /; Domain=/i);
+
+    // The callback-created session is persisted and usable on the next API
+    // request, as it is when the browser returns from the frontend redirect.
+    // Supertest's local HTTP agent correctly refuses to retain Secure cookies,
+    // so send the callback cookie explicitly as an HTTPS browser would.
+    const currentUser = await client
+      .get('/api/v1/auth/me')
+      .set('Cookie', sessionCookie?.split(';')[0] ?? '');
+    assert.equal(currentUser.status, 200);
+    assert.equal(currentUser.body.data.user.githubLogin, 'test-octocat');
   });
 });
 

@@ -72,12 +72,16 @@ function appendCookie(
   options: { maxAgeSeconds: number; path: string },
 ): void {
   const secure = env.NODE_ENV === 'production' ? '; Secure' : '';
+  // The UI and API are deployed on separate origins. Production browsers need
+  // SameSite=None for credentialed cross-origin fetches; Secure is mandatory
+  // with None. Keep the cookie host-only so its scope stays on the API host.
+  const sameSite = env.NODE_ENV === 'production' ? 'None' : 'Lax';
   const encodedValue = encodeURIComponent(value);
   const expires = options.maxAgeSeconds === 0
     ? '; Expires=Thu, 01 Jan 1970 00:00:00 GMT'
     : `; Expires=${new Date(Date.now() + options.maxAgeSeconds * 1000).toUTCString()}`;
   response.append(
     'Set-Cookie',
-    `${name}=${encodedValue}; Path=${options.path}; Max-Age=${options.maxAgeSeconds}${expires}; HttpOnly; SameSite=Lax${secure}`,
+    `${name}=${encodedValue}; Path=${options.path}; Max-Age=${options.maxAgeSeconds}${expires}; HttpOnly; SameSite=${sameSite}${secure}`,
   );
 }
