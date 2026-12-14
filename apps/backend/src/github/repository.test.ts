@@ -257,7 +257,10 @@ test('repository routes validate installation state', async (t) => {
 test('mocked repository API operations', async (t) => {
   await t.test('paginates installation repositories', async () => {
     const auth = {
-      getInstallationAccessToken: async () => 'installation-token',
+      getInstallationAccessToken: async (installationId: number) => {
+        assert.equal(installationId, 42);
+        return 'installation-token';
+      },
       clearInstallationToken: () => undefined,
     } as unknown as GitHubAppAuth;
     const octokit = {
@@ -317,6 +320,43 @@ test('mocked repository API operations', async (t) => {
 
     assert.equal(page.repositories.length, 1);
     assert.equal(cleared, 1);
+  });
+
+  await t.test('preserves safe upstream diagnostics when repository listing fails', async () => {
+    const auth = {
+      getInstallationAccessToken: async () => 'installation-token',
+      clearInstallationToken: () => undefined,
+    } as unknown as GitHubAppAuth;
+    const upstreamError = Object.assign(new Error('GitHub request failed'), {
+      status: 500,
+      code: 'INTERNAL_SERVER_ERROR',
+      response: {
+        data: { message: 'Upstream temporarily failed; token=ghp_abcdefghijklmnop123456' },
+        headers: {},
+      },
+    });
+    const octokit = {
+      rest: {
+        apps: {
+          listReposAccessibleToInstallation: async () => { throw upstreamError; },
+        },
+      },
+    } as unknown as Octokit;
+    const client = new GitHubApiClient(env, auth, () => octokit);
+
+    await assert.rejects(
+      () => client.listRepositories(42, 1, 30),
+      (error: unknown) => {
+        assert.equal((error as { code: string }).code, 'GITHUB_API_UNAVAILABLE');
+        assert.deepEqual((error as { details: unknown }).details, {
+          upstreamStatus: 500,
+          upstreamMessage: 'Upstream temporarily failed; token=[REDACTED]',
+          upstreamCode: 'INTERNAL_SERVER_ERROR',
+          stage: 'github-request',
+        });
+        return true;
+      },
+    );
   });
 
   await t.test('retrieves normalized repository metadata', async () => {

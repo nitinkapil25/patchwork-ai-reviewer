@@ -340,11 +340,14 @@ export class GitHubApiClient {
     retryStatus: number,
   ): Promise<T> {
     let attemptedRefresh = false;
+    let stage: 'installation-token' | 'github-request' = 'installation-token';
 
     while (true) {
+      stage = 'installation-token';
       try {
         const token = await this.auth.getInstallationAccessToken(installationId);
         const octokit = this.createOctokit(token);
+        stage = 'github-request';
         return await request(octokit);
       } catch (error) {
         if (error instanceof AppError) {
@@ -356,7 +359,7 @@ export class GitHubApiClient {
           this.auth.clearInstallationToken(installationId);
           continue;
         }
-        throw mapGitHubApiError(error, operation);
+        throw mapGitHubApiError(error, operation, stage);
       }
     }
   }
