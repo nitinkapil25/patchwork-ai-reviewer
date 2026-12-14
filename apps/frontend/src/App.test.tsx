@@ -500,6 +500,7 @@ describe('review dashboard', () => {
     expect(document.querySelector('.authenticated-shell')).toBeNull();
     expect(document.querySelector('.dashboard-workspace')).toBeNull();
     expect(screen.getAllByRole('button', { name: /Connect with GitHub/ })).toHaveLength(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Continue with GitHub/ })).not.toBeInTheDocument();
     expect(window.location.pathname).toBe('/');
     expect(api.getInstallations).not.toHaveBeenCalled();

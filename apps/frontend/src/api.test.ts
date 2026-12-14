@@ -414,6 +414,23 @@ describe('ApiClient', () => {
     );
   });
 
+  it('sends session credentials when checking auth and preserves a normal unauthenticated 401', async () => {
+    const fetcher = vi.fn(async () => response({
+      success: false,
+      error: { code: 'AUTHENTICATION_REQUIRED', message: 'Authentication is required' },
+    }, { status: 401 }));
+    const client = new ApiClient('https://api.example.com/api/v1', fetcher);
+
+    await expect(client.getCurrentUser()).rejects.toMatchObject({
+      status: 401,
+      code: 'AUTHENTICATION_REQUIRED',
+    });
+    expect(fetcher).toHaveBeenCalledWith(
+      'https://api.example.com/api/v1/auth/me',
+      { method: 'GET', headers: { accept: 'application/json' }, credentials: 'include' },
+    );
+  });
+
   it('starts a user initiated GitHub installation flow with the session CSRF token', async () => {
     const csrfToken = 'C'.repeat(43);
     const authorizationUrl = `https://github.com/apps/patchwork/installations/new?state=${'S'.repeat(43)}`;
