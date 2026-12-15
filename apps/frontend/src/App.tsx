@@ -301,7 +301,7 @@ function PublicWorkspacePreview({ sectionRef }: { sectionRef: { current: HTMLEle
               <header className="showcase-heading">
                 <span className="eyebrow-muted">PATCHWORK REVIEW ENGINE</span>
                 <h2>Three agents. One unified review.</h2>
-                <p>Specialized analysis comes together in one clear, actionable result.</p>
+                <p>Focused feedback to help you merge with confidence.</p>
               </header>
               <div className="showcase-agent-grid" aria-label="Three AI review agents">
                 <article className="showcase-agent-card showcase-agent-code">

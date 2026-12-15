@@ -1695,3 +1695,7 @@ body { background: #d9c1ff; }
   .public-workspace-preview .showcase-unified-card h3 { font-size: 12px; line-height: 1.2; }
   .public-workspace-preview .showcase-unified-card p { margin-top: 3px; font-size: 9px; line-height: 1.35; }
 }
+
+@media (max-width: 760px) {
+  .public-workspace-preview .showcase-heading p { display: none; }
+}
