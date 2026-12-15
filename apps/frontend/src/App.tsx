@@ -20,6 +20,7 @@ import {
   Github,
   Globe2,
   LockKeyhole,
+  Layers,
   LogOut,
   Menu,
   RefreshCw,
@@ -272,6 +273,10 @@ function LoginView(props: { error: string }) {
         <header className="site-nav public-site-nav">
           <span className="site-brand-copy"><strong>patchwork</strong><small>GitHub PR Review</small></span>
           <span className="site-nav-actions">GitHub PR Review</span>
+          <div className="public-mobile-actions">
+            <button type="button" aria-label="Connect with GitHub" onClick={() => window.location.assign(api.getLoginUrl())}><Github aria-hidden="true" /></button>
+            <button type="button" aria-label="Explore features" onClick={() => document.getElementById('features-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Menu aria-hidden="true" /></button>
+          </div>
         </header>
         <LandingHero
           onStart={() => window.location.assign(api.getLoginUrl())}
@@ -318,6 +323,11 @@ function PublicWorkspacePreview({ sectionRef }: { sectionRef: { current: HTMLEle
                   <span className="showcase-agent-state"><CheckCircle2 className="size-3.5" aria-hidden="true" /> Analysis complete</span>
                 </article>
               </div>
+              <div className="showcase-agent-connector" aria-hidden="true"><span><Sparkles className="size-4" /></span></div>
+              <article className="showcase-unified-card" aria-label="Unified review">
+                <span className="showcase-unified-icon"><Layers className="size-5" aria-hidden="true" /></span>
+                <div><h3>Unified Review</h3><p>Insights from all three agents, combined into one clear, actionable review.</p></div>
+              </article>
               <section className="showcase-summary" aria-label="Demo unified review summary">
                 <div className="showcase-summary-heading">
                   <div><span className="eyebrow-muted">UNIFIED REVIEW SUMMARY · DEMO</span><h3>Changes requested</h3><p>Illustrative findings from a sample pull request.</p></div>
